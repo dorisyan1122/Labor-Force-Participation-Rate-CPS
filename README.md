@@ -17,7 +17,7 @@ Input file - `cps_dec_1999_2024.csv`
 
 ## View the report
 The rendered HTML is published via GitHub Pages:
-- Open: `https://dorisyan1122.github.io/Labor-Force-Participation-Rate-CPS>/`
+- Open: `https://dorisyan1122.github.io/Labor-Force-Participation-Rate-CPS/`
 
 ## Notes
 - This analysis uses CPS final person weights (`WTFINL`) for population-representative estimates.
