@@ -1,0 +1,253 @@
+---
+title: "Labor Force Participation Rate Analysis with CPS"
+author: "Doris Yan"
+format: html
+editor: visual
+output:
+  html_document:
+    code_folding: hide
+---
+
+## Import packages and dataset
+
+```{r, message=FALSE}
+## import packages
+library(here)
+library(tidyverse)
+library(ggplot2)
+
+## import dataset
+cps<-read_csv(here("cps_dec_1999_2024.csv"))
+glimpse(cps)
+```
+
+## 1.1 1999 LFPR Age Profiles
+
+```{r}
+LFPR_1999 <- cps |>
+  filter(
+    # start with analysis of year 1999
+    YEAR == 1999,
+    # to calculate LFPR, only include adult civilians over the age of 16 per U.S. Bureau of Labor Statistics' definition of civilian labor force
+    POPSTAT == 1,
+    AGE >= 16,
+    # exclude rows whose labor force participation response is "not in universe"
+    LABFORCE %in% c(1, 2))|>
+  # drop MONTH because the data only contains December data so MONTH does not vary
+  select(-MONTH) |>
+  # separate age groups by 9-year brackets
+  mutate(age_group = case_when(
+      AGE >= 16 & AGE <= 25 ~ "16–25",
+      AGE >= 26 & AGE <= 35 ~ "26–35",
+      AGE >= 36 & AGE <= 45 ~ "36–45",
+      AGE >= 46 & AGE <= 55 ~ "46–55",
+      AGE >= 56 & AGE <= 65 ~ "56–65",
+      AGE >= 66             ~ "66+"),
+      # convert age group to a factor variable and ensure age groups appear in logical order
+      age_group = factor(age_group, levels = c("16–25","26–35","36–45","46–55","56–65","66+")
+                         )
+  ) |>
+  # create binary indicator for labor force participation:
+  # 1 = in labor force, 0 = not in labor force
+  mutate(in_lf = as.numeric(LABFORCE == 2))|>
+  # Convert SEX variable into labeled categories for facet wrap later
+  mutate(sex = factor(SEX, levels = c(1, 2), labels = c("Male", "Female")))
+
+lfpr_by_agegroup_sex_1999 <- LFPR_1999 |>
+  group_by(age_group, sex) |>
+  summarise(
+    # calculate lfpr within each age and sex group
+    in_lf = weighted.mean(in_lf, WTFINL, na.rm = TRUE),
+    # calculate  weighted population size for each age and sex group
+    wt_pop = sum(WTFINL, na.rm = TRUE),
+  )
+
+lfpr_by_agegroup_overall_1999 <- LFPR_1999 |>
+  group_by(age_group) |>
+  summarise(
+    # calculate lfpr within each age and sex group
+    in_lf = weighted.mean(in_lf, WTFINL, na.rm = TRUE),
+    # calculate  weighted population size for each age and sex group
+    wt_pop = sum(WTFINL, na.rm = TRUE),
+  )|>
+  # add a label so the overall estimates can be faceted alongside male and female groups
+  mutate(sex = "Overall")
+
+# combine overall + sex-specific results into one dataset for plotting
+lfpr_facets_1999 <- bind_rows(
+  lfpr_by_agegroup_overall_1999,
+  lfpr_by_agegroup_sex_1999
+) |>
+  # specify facet order: Overall, then Male, then Female
+  mutate(
+    sex = factor(sex, levels = c("Overall", "Male", "Female"))
+  )
+
+ggplot(lfpr_facets_1999, aes(x = age_group, y = in_lf)) +
+  # bar heights are LFPR values
+  geom_col() +
+  # one panel per group (Overall/Male/Female)
+  facet_wrap(~ sex) +
+  scale_y_continuous(labels = scales::label_percent()
+                     )+
+  labs(
+    x = "Age group",
+    y = "Labor Force Participation Rate",
+    title = "LFPR by Age Group, 1999",
+    caption = "Adult civilian population (ages 16+). CPS weighted using final person-level weights"
+  ) +
+  theme_minimal()
+
+ggsave(
+  filename = "lfpr_age_profiles_1999.png",
+  width = 7.5,
+  height = 4,
+  dpi = 300,
+  bg = "white"
+)
+```
+
+## 1.2 2024 LFPR Age Profiles-2024
+
+```{r}
+LFPR_2024 <- cps |>
+  filter(
+    # analysis of year 2024, replicate the chunk before
+    YEAR == 2024,
+    POPSTAT == 1,
+    AGE >= 16,
+    LABFORCE %in% c(1, 2))|>
+  select(-MONTH) |>
+  mutate(age_group = case_when(
+      AGE >= 16 & AGE <= 25 ~ "16–25",
+      AGE >= 26 & AGE <= 35 ~ "26–35",
+      AGE >= 36 & AGE <= 45 ~ "36–45",
+      AGE >= 46 & AGE <= 55 ~ "46–55",
+      AGE >= 56 & AGE <= 65 ~ "56–65",
+      AGE >= 66             ~ "66+"),
+      age_group = factor(age_group, levels = c("16–25","26–35","36–45","46–55","56–65","66+")
+                         )
+  ) |>
+  # create binary indicator for labor force participation:
+  # 1 = in labor force, 0 = not in labor force
+  mutate(in_lf = as.numeric(LABFORCE == 2))|>
+  # Convert SEX variable into labeled categories for facet wrap later
+  mutate(sex = factor(SEX, levels = c(1, 2), labels = c("Male", "Female")))
+
+lfpr_by_agegroup_sex_2024 <- LFPR_2024 |>
+  group_by(age_group, sex) |>
+  summarise(
+    # calculate lfpr within each age and sex group
+    in_lf = weighted.mean(in_lf, WTFINL, na.rm = TRUE),
+    # calculate  weighted population size for each age and sex group
+    wt_pop = sum(WTFINL, na.rm = TRUE),
+  )
+
+lfpr_by_agegroup_overall_2024 <- LFPR_2024 |>
+  group_by(age_group) |>
+  summarise(
+    # calculate lfpr within each age and sex group
+    in_lf = weighted.mean(in_lf, WTFINL, na.rm = TRUE),
+    # calculate  weighted population size for each age and sex group
+    wt_pop = sum(WTFINL, na.rm = TRUE),
+  )|>
+  # add a label so the overall estimates can be faceted alongside male and female groups
+  mutate(sex = "Overall")
+
+
+# combine overall + sex-specific results into one dataset for plotting
+lfpr_facets_2024 <- bind_rows(
+  lfpr_by_agegroup_overall_2024,
+  lfpr_by_agegroup_sex_2024
+) |>
+  # specify facet order: Overall, then Male, then Female
+  mutate(
+    sex = factor(sex, levels = c("Overall", "Male", "Female"))
+  )
+
+ggplot(lfpr_facets_2024, aes(x = age_group, y = in_lf)) +
+  # bar heights are LFPR values
+  geom_col() +
+  # one panel per group (Overall/Male/Female)
+  facet_wrap(~ sex) +
+  scale_y_continuous(labels = scales::label_percent()
+                     )+
+  labs(
+    x = "Age group",
+    y = "Labor Force Participation Rate",
+    title = "LFPR by Age Group, 2024",
+    caption = "Adult civilian population (ages 16+). CPS weighted using final person-level weights"
+  ) +
+  theme_minimal()
+
+ggsave(
+  filename = "lfpr_age_profiles_2024.png",
+  width = 7.5,
+  height = 4,
+  dpi = 300,
+  bg = "white"
+)
+```
+
+## 2
+
+Responses are provided in the word document.
+
+## 3. LFPR Overall in 1999 and 2024
+
+```{r}
+LFPR_all <- cps |>
+  filter(
+    POPSTAT == 1,
+    AGE >= 16,
+    LABFORCE %in% c(1, 2))|>
+  select(-MONTH) |>
+  # create binary indicator for labor force participation:
+  # 1 = in labor force, 0 = not in labor force
+  mutate(in_lf = as.numeric(LABFORCE == 2))|>
+  # Convert SEX variable into labeled categories for facet wrap later
+  mutate(sex = factor(SEX, levels = c(1, 2), labels = c("Male", "Female")))
+
+lfpr_by_year_sex <- LFPR_all |>
+  group_by(YEAR, sex) |>
+  summarise(
+    lfpr = weighted.mean(in_lf, WTFINL, na.rm = TRUE),
+    wt_pop = sum(WTFINL, na.rm = TRUE)
+  )
+
+lfpr_by_year_overall <- LFPR_all |>
+  group_by(YEAR) |>
+  summarise(
+    lfpr = weighted.mean(in_lf, WTFINL, na.rm = TRUE),
+    wt_pop = sum(WTFINL, na.rm = TRUE),
+    ) |>
+  mutate(sex = "Overall")
+```
+
+## 4. Aging's effect on LFPR
+
+```{r}
+# 1999 age distribution (weighted shares)
+age_share_1999 <- lfpr_by_agegroup_overall_1999 |>
+  select(age_group, wt_pop) |>
+  mutate(
+    share_1999 = wt_pop / sum(wt_pop)
+  )
+
+lfpr_2024_counterfactual <- lfpr_by_agegroup_overall_2024 |>
+  # keep only the columns: age_group identifies the age bin, and in_lf that is the weighted mean of labor force participation
+  # rename in_lf to lfpr_actual_2024 to make the term more explicit
+  select(age_group, lfpr_actual_2024 = in_lf) |>
+  # attach the 1999 population shares to each age group
+  left_join(age_share_1999, by = "age_group") |>
+  summarise(
+    # What would 2024 LFPR be if the population age composition in 2024 were the same as in 1999, but each age group's LFPR stayed at its 2024 level?"
+    lfpr_cf_2024 = sum(lfpr_actual_2024 * share_1999, na.rm = TRUE)
+  )
+
+lfpr_2024_counterfactual
+```
+
+## 5 & 6
+
+Responses are provided in the word document.
