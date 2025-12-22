@@ -218,6 +218,8 @@ lfpr_by_year_sex <- LFPR_all |>
     wt_pop = sum(WTFINL, na.rm = TRUE)
   )
 
+lfpr_by_year_sex
+
 lfpr_by_year_overall <- LFPR_all |>
   group_by(YEAR) |>
   summarise(
@@ -225,6 +227,8 @@ lfpr_by_year_overall <- LFPR_all |>
     wt_pop = sum(WTFINL, na.rm = TRUE),
     ) |>
   mutate(sex = "Overall")
+
+lfpr_by_year_overall
 ```
 
 ## 4. Aging's effect on LFPR
