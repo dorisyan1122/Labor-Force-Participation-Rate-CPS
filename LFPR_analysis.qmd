@@ -1,11 +1,11 @@
 ---
 title: "Labor Force Participation Rate Analysis with CPS"
 author: "Doris Yan"
-format: html
+format:
+  html:
+    output-dir: docs
+    output-file: index.html
 editor: visual
-output:
-  html_document:
-    code_folding: hide
 ---
 
 ## Import packages and dataset
@@ -99,7 +99,7 @@ ggplot(lfpr_facets_1999, aes(x = age_group, y = in_lf)) +
   theme_minimal()
 
 ggsave(
-  filename = "lfpr_age_profiles_1999.png",
+  filename = "docs/figures/lfpr_age_profiles_1999.png",
   width = 7.5,
   height = 4,
   dpi = 300,
@@ -181,7 +181,7 @@ ggplot(lfpr_facets_2024, aes(x = age_group, y = in_lf)) +
   theme_minimal()
 
 ggsave(
-  filename = "lfpr_age_profiles_2024.png",
+  filename = "docs/figures/lfpr_age_profiles_2024.png",
   width = 7.5,
   height = 4,
   dpi = 300,
